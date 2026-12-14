@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paddock Meet — Demo</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#111827; --muted:#8a94a6; --line:#edf0f3;
+    --turf:#0f8a4d; --turf-d:#0b7040; --turf-soft:#e6f5ed;
+    --amber:#c6820f; --amber-soft:#fbf1dc; --red:#dc4b4b; --red-soft:#fbe9e9;
+    --blue:#3b6fb0; --blue-soft:#e9f0f9; --navy:#1f2937; --navy-soft:#eef0f3;
+    --shadow:0 2px 10px rgba(17,24,39,.05), 0 1px 3px rgba(17,24,39,.04);
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#e9edf2,#dfe4ea); color:var(--ink); -webkit-font-smoothing:antialiased;
+    line-height:1.5; display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:14px 0 34px;}
+  svg{display:block}
+
+  /* ---- demo controls: single line ---- */
+  .democtrl{width:min(430px,96vw); background:#111826; color:#c3cad6; font-size:12px; padding:7px 8px;
+    border-radius:14px; display:flex; align-items:center; gap:6px; margin-bottom:14px; white-space:nowrap;
+    box-shadow:0 6px 18px rgba(17,24,39,.18)}
+  .seg{display:inline-flex; background:#232c3b; border-radius:999px; padding:3px; flex-shrink:0}
+  .seg button{border:0; background:transparent; color:#aab2c0; font-size:12px; padding:5px 13px;
+    border-radius:999px; cursor:pointer; font-weight:700; transition:.15s}
+  .seg button.on{background:var(--turf); color:#fff; box-shadow:0 1px 4px rgba(15,138,77,.5)}
+  .democtrl .r{margin-left:auto; display:flex; gap:5px; align-items:center; flex-shrink:0}
+  .linkbtn{display:inline-flex; align-items:center; gap:4px; background:#232c3b; border:0; color:#c3cad6;
+    border-radius:9px; padding:6px 9px; font-size:11.5px; cursor:pointer; font-weight:600; transition:.15s}
+  .linkbtn:hover{background:#2c3749; color:#fff}
+  .linkbtn svg{width:13px;height:13px}
+  .iconbtn{padding:6px; justify-content:center}
+
+  /* ---- iPhone frame ---- */
+  .phone{width:390px; max-width:94vw; height:min(844px,88vh); background:var(--bg); position:relative;
+    border:13px solid #0b0d12; border-radius:56px; overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:0 30px 70px rgba(11,13,18,.45), 0 0 0 2px #2a2d35, inset 0 0 0 1.5px #000;}
+  .island{position:absolute; top:11px; left:50%; transform:translateX(-50%); width:118px; height:33px;
+    background:#000; border-radius:999px; z-index:50;}
+  .statusbar{height:50px; flex-shrink:0; display:flex; align-items:flex-end; justify-content:space-between;
+    padding:0 26px 7px; font-size:13.5px; font-weight:700; color:var(--ink); position:relative; z-index:5;
+    background:transparent;}
+  .statusbar.on-green,.statusbar.on-navy{color:#fff}
+  .statusbar .sig{display:flex; align-items:center; gap:5px}
+  .statusbar .sig svg{width:16px;height:16px}
+  .screen{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--bg);}
+  .screen::-webkit-scrollbar{width:0}
+
+  /* ---- app header ---- */
+  .apphead{color:#fff; padding:6px 18px 16px; display:flex; align-items:center; gap:11px;
+    background:linear-gradient(135deg,#14a05b,#0d7a44); position:sticky; top:0; z-index:20;
+    border-bottom-left-radius:20px; border-bottom-right-radius:20px;}
+  .apphead.navy{background:linear-gradient(135deg,#334155,#1f2937)}
+  .apphead .brand{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center}
+  .apphead .brand svg{width:20px;height:20px;color:#fff}
+  .apphead h1{font-size:17px; margin:0; font-weight:800; letter-spacing:.2px}
+  .apphead .sub{font-size:11.5px; opacity:.85; margin-top:1px}
+
+  .body{padding:16px 15px 24px}
+  .sec{font-size:11.5px; text-transform:uppercase; letter-spacing:.7px; color:var(--muted); font-weight:800; margin:20px 3px 10px}
+  .sec:first-child{margin-top:4px}
+
+  .card{background:var(--card); border-radius:var(--r); padding:15px; margin-bottom:12px; cursor:pointer;
+    box-shadow:var(--shadow); transition:transform .08s ease}
+  .card:active{transform:scale(.99)}
+  .card.flat{cursor:default}
+  .card h3{margin:0 0 3px; font-size:16.5px; font-weight:800; letter-spacing:-.2px}
+  .card .track{font-size:13.5px; color:var(--muted); margin:0 0 10px}
+  .meta{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:#55607a}
+  .meta span{display:inline-flex; align-items:center; gap:5px}
+  .meta svg{width:14px;height:14px;color:var(--muted)}
+
+  .pill{display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:999px; letter-spacing:.3px}
+  .pill svg{width:11px;height:11px}
+  .pill.priv{background:var(--navy-soft); color:#55607a}
+  .pill.pub{background:var(--turf-soft); color:var(--turf-d)}
+  .pill.pending{background:var(--amber-soft); color:var(--amber)}
+  .pill.go{background:var(--turf-soft); color:var(--turf-d)}
+  .pill.maybe{background:var(--amber-soft); color:var(--amber)}
+  .pill.no{background:var(--red-soft); color:var(--red)}
+  .pill.org{background:var(--blue-soft); color:var(--blue)}
+
+  .count-row{display:flex; gap:8px; margin-top:12px}
+  .count{flex:1; text-align:center; background:#f7f9fb; border-radius:12px; padding:8px 4px}
+  .count .n{font-size:18px; font-weight:800; display:block}
+  .count .l{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:700}
+
+  .btn{display:flex; align-items:center; justify-content:center; gap:7px; width:100%; border:0; border-radius:13px;
+    padding:14px; font-size:15px; font-weight:800; cursor:pointer; text-align:center; margin-top:11px; transition:.12s}
+  .btn svg{width:17px;height:17px}
+  .btn.primary{background:var(--turf); color:#fff; box-shadow:0 4px 12px rgba(15,138,77,.28)}
+  .btn.primary:active{background:var(--turf-d)}
+  .btn.navy{background:var(--navy); color:#fff; box-shadow:0 4px 12px rgba(31,41,55,.25)}
+  .btn.ghost{background:#fff; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--line)}
+  .btn.sm{padding:11px; font-size:13.5px; margin-top:0; border-radius:11px}
+  .btn.danger{background:var(--red-soft); color:var(--red)}
+
+  .rsvp-row{display:flex; gap:8px; margin-top:13px}
+  .rsvp-row button{flex:1; border:0; box-shadow:inset 0 0 0 1.5px var(--line); background:#fff; border-radius:12px;
+    padding:12px 3px; font-weight:800; font-size:13px; cursor:pointer; color:#55607a; display:flex; flex-direction:column; align-items:center; gap:4px; transition:.12s}
+  .rsvp-row button svg{width:17px;height:17px}
+  .rsvp-row button.sel-go{background:var(--turf); color:#fff; box-shadow:none}
+  .rsvp-row button.sel-maybe{background:var(--amber); color:#fff; box-shadow:none}
+  .rsvp-row button.sel-no{background:var(--red); color:#fff; box-shadow:none}
+
+  label.fld{display:block; font-size:12.5px; font-weight:700; color:#55607a; margin:14px 0 6px}
+  input.inp, textarea.inp, select.inp{width:100%; border:0; box-shadow:inset 0 0 0 1.5px var(--line); border-radius:11px;
+    padding:12px; font-size:15px; font-family:inherit; background:#fff; color:var(--ink); transition:.12s}
+  input.inp:focus, textarea.inp:focus{outline:0; box-shadow:inset 0 0 0 2px var(--turf)}
+  textarea.inp{resize:vertical; min-height:64px}
+  .row2{display:flex; gap:10px} .row2>div{flex:1}
+
+  .listrow{display:flex; align-items:center; gap:11px; padding:11px 0; border-bottom:1px solid var(--line); font-size:14.5px}
+  .listrow:last-child{border-bottom:0}
+  .avatar{width:34px;height:34px;border-radius:12px;background:var(--turf-soft);color:var(--turf-d);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .listrow .sub{font-size:12px; color:var(--muted); margin-top:1px}
+  .listrow .lead{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+  .listrow .chev{color:var(--muted); margin-left:auto; display:flex}
+  .listrow .chev svg{width:18px;height:18px}
+  .listrow .ricon{width:34px;height:34px;border-radius:11px;background:#f1f4f7;color:#55607a;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .listrow .ricon svg{width:17px;height:17px}
+  .act{margin-left:auto; display:flex; gap:7px}
+  .mini{border:0; box-shadow:inset 0 0 0 1.5px var(--line); background:#fff; border-radius:9px; padding:6px 11px; font-size:12px; font-weight:800; cursor:pointer; color:#55607a}
+  .mini.go{background:var(--turf); color:#fff; box-shadow:none}
+  .mini.red{background:var(--red-soft); color:var(--red); box-shadow:none}
+
+  .tip{background:#f7f9fb; border-radius:12px; padding:12px; margin-bottom:9px}
+  .tip .th{display:flex; align-items:center; gap:7px; margin-bottom:5px; font-size:12px; color:var(--muted)}
+  .tip .th svg{width:13px;height:13px}
+  .tip .tb{font-size:14px; color:var(--ink)}
+  .tip .del{margin-left:auto; background:transparent; border:0; color:var(--red); font-size:12px; cursor:pointer; font-weight:700}
+
+  .back{background:transparent; border:0; color:var(--turf-d); font-weight:800; font-size:14.5px; cursor:pointer;
+    padding:2px 0 10px; display:inline-flex; gap:3px; align-items:center}
+  .back svg{width:19px;height:19px}
+  .apphead.navy ~ .body .back, .adminwrap .back{color:var(--navy)}
+  .empty{text-align:center; color:var(--muted); font-size:14px; padding:28px 10px}
+  .note{background:var(--amber-soft); border-radius:12px; padding:12px 14px; font-size:13px; color:#8a6410; margin-bottom:13px; display:flex; gap:9px; align-items:flex-start}
+  .note svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--amber)}
+  .kv{font-size:14px; margin:9px 0; display:flex; gap:9px; align-items:flex-start}
+  .kv svg{width:16px;height:16px;color:var(--muted);flex-shrink:0;margin-top:2px}
+  .kv b{color:#55607a; font-weight:700}
+  .updated{font-size:11.5px; color:var(--muted); margin-top:5px}
+  a.map{color:var(--turf-d); font-weight:700; text-decoration:none}
+  .divider{height:1px; background:var(--line); margin:15px 0}
+  .badge{display:inline-flex; min-width:18px; height:18px; padding:0 5px; background:var(--red); color:#fff; border-radius:999px; font-size:10.5px; font-weight:800; align-items:center; justify-content:center; margin-left:6px}
+
+  /* ---- bottom nav ---- */
+  .nav{display:flex; background:rgba(255,255,255,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line); flex-shrink:0; padding-bottom:6px}
+  .nav button{flex:1; border:0; background:transparent; padding:9px 2px 7px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font-size:10.5px; font-weight:700; position:relative; transition:.12s}
+  .nav button svg{width:22px;height:22px}
+  .nav button.on{color:var(--turf)}
+  .nav.navy button.on{color:var(--navy)}
+  .nav button .badge{position:absolute; top:4px; right:50%; margin-right:-20px}
+
+  .toast{position:absolute; left:50%; bottom:88px; transform:translateX(-50%); background:#111826; color:#fff; padding:11px 17px; border-radius:999px; font-size:13px; z-index:60; opacity:0; transition:opacity .2s; max-width:84%; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  .toast.show{opacity:1}
+  .otpbox{background:var(--turf-soft); color:var(--turf-d); border-radius:12px; padding:12px 14px; font-size:13px; margin:13px 0; display:flex; gap:9px; align-items:flex-start}
+  .otpbox svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+  .stat{display:flex; gap:10px; margin-bottom:11px}
+  .stat .box{flex:1; background:#fff; border-radius:14px; padding:14px; text-align:center; box-shadow:var(--shadow)}
+  .stat .box .n{font-size:24px; font-weight:800; display:block; color:var(--navy)}
+  .stat .box .l{font-size:11px; color:var(--muted); font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="democtrl">
+  <div class="seg seg3">
+    <button id="mAdmin" onclick="setMode('superadmin')">Admin</button>
+    <button id="mHead" onclick="setMode('head')">Head</button>
+    <button id="mMember" class="on" onclick="setMode('member')">Member</button>
+  </div>
+  <div class="r">
+    <button class="linkbtn iconbtn" title="Reset demo" onclick="resetDemo()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6"/><path d="M3.5 10a9 9 0 1 1-2 5"/></svg></button>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="island"></div>
+  <div class="statusbar" id="statusbar"></div>
+  <div class="screen" id="screen"></div>
+  <div id="navbar"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+
+const LS='paddockmeet_demo_v3';
+const now=()=>new Date().toISOString();
+const fmtDate=iso=>new Date(iso).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const fmtAgo=iso=>{const d=(Date.now()-new Date(iso))/86400000; if(d<-0.5)return 'upcoming'; if(d<1)return 'today'; if(d<2)return 'yesterday'; return Math.floor(d)+' days ago';};
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RLBL={going:'Going',maybe:'Maybe',notgoing:'Not Going'};
+
+function seed(){
+  const d=n=>new Date(Date.now()+n*86400000).toISOString();
+  return {
+    mode:'member',
+    superadmin:{loggedIn:false},
+    head:{loggedIn:false,id:null},
+    member:{loggedIn:false,id:null},
+    syndicates:[
+      {id:'syn1',name:'Ascot Turf Syndicate',capacity:50,headId:'h1',headName:'James Whitlock',plan:'Standard (50)',fee:'£49 / mo',subStatus:'Active',active:true},
+      {id:'syn2',name:'Newmarket Owners Club',capacity:30,headId:'h2',headName:'Sarah Doyle',plan:'Starter (30)',fee:'£29 / mo',subStatus:'Active',active:true},
+    ],
+    heads:[
+      {id:'h1',name:'James Whitlock',mobile:'9810000001',email:'james@ascotturf.co.uk',syndicateId:'syn1',active:true},
+      {id:'h2',name:'Sarah Doyle',mobile:'9820000002',email:'sarah@newmarket.co.uk',syndicateId:'syn2',active:true},
+    ],
+    members:[
+      {id:'m1',name:'Priya',mobile:'9811111111',syndicateId:'syn1',active:true},
+      {id:'m2',name:'Dev',mobile:'9822222222',syndicateId:'syn1',active:true},
+      {id:'m3',name:'Sam',mobile:'9833333333',syndicateId:'syn1',active:true},
+      {id:'m4',name:'Ravi',mobile:'9844444444',syndicateId:'syn1',active:true},
+      {id:'m5',name:'Meera',mobile:'9855555555',syndicateId:'syn2',active:true},
+      {id:'m6',name:'Tom',mobile:'9866666666',syndicateId:'syn2',active:true},
+    ],
+    meetups:[
+      {id:'ev1',syndicateId:'syn1',ownerHeadId:'h1',active:true,title:'Ascot Festival — Syndicate Day',track:'Ascot Racecourse',raceDay:'Saturday Feature Card',dateISO:d(12),time:'13:00',arrive:'11:30',location:'Grandstand Entrance, Ascot',mapLink:'https://maps.google.com/?q=Ascot',organizerName:'James Whitlock',organizerContact:'james@ascotturf.co.uk',schedule:'Meet 11:30 at Gate 3 · lunch 12:00 · first race 13:30',notes:'Smart dress code. Bring cash for the Tote.',tips:[{id:'t1',text:'Best viewing is the lawn near the winning post.'},{id:'t2',text:'Car park 2 fills fast — the train to Ascot station is a 7-min walk and easier.'}],attendees:[{mobile:'9822222222',name:'Dev',status:'going'},{mobile:'9833333333',name:'Sam',status:'maybe'}]},
+      {id:'ev2',syndicateId:'syn1',ownerHeadId:'h1',active:true,title:'Cheltenham Gold Cup Meet',track:'Cheltenham Racecourse',raceDay:'Gold Cup Day',dateISO:d(30),time:'12:30',arrive:'11:00',location:'The Centaur, Cheltenham',mapLink:'https://maps.google.com/?q=Cheltenham',organizerName:'James Whitlock',organizerContact:'james@ascotturf.co.uk',schedule:'Gather 11:00 · parade ring walk 12:00',notes:'Layered clothing — cold on the hill.',tips:[{id:'t3',text:'Step-free route via the east entrance; blue-badge parking on request.'}],attendees:[{mobile:'9811111111',name:'Priya',status:'going'}]},
+      {id:'ev3',syndicateId:'syn1',ownerHeadId:'h1',active:true,title:'Newbury Evening Races',track:'Newbury',raceDay:'Friday Evening Card',dateISO:d(-9),time:'17:30',arrive:'16:30',location:'Main Entrance, Newbury',mapLink:'https://maps.google.com/?q=Newbury',organizerName:'James Whitlock',organizerContact:'james@ascotturf.co.uk',schedule:'Meet 16:30 at the paddock',notes:'',tips:[],attendees:[{mobile:'9811111111',name:'Priya',status:'going'}]},
+      {id:'ev4',syndicateId:'syn2',ownerHeadId:'h2',active:true,title:'Newmarket Guineas Day',track:'Newmarket (Rowley Mile)',raceDay:'2000 Guineas',dateISO:d(20),time:'14:00',arrive:'12:30',location:'Owners Enclosure, Rowley Mile',mapLink:'https://maps.google.com/?q=Newmarket',organizerName:'Sarah Doyle',organizerContact:'sarah@newmarket.co.uk',schedule:'Box from 12:30',notes:'Jacket and tie.',tips:[],attendees:[{mobile:'9866666666',name:'Tom',status:'going'}]},
+    ],
+    announcements:[
+      {id:'an1',syndicateId:'syn1',text:'Coach pickup for Ascot will be from the clubhouse at 10:00 sharp. Please be on time.',ts:d(-2)},
+      {id:'an0',syndicateId:'syn1',text:'Welcome to the Ascot Turf Syndicate app — tap any meetup to RSVP.',ts:d(-6)},
+      {id:'an2',syndicateId:'syn2',text:'Guineas Day dress code is jacket and tie.',ts:d(-1)},
+    ],
+  };
+}
+let S=load();
+function load(){try{const r=JSON.parse(localStorage.getItem(LS)); return r&&r.syndicates?r:seed();}catch(e){return seed();}}
+function save(){localStorage.setItem(LS,JSON.stringify(S));}
+
+let route={s:'home',id:null};
+let formTips=[], formDraft={};
+
+/* helpers */
+function toast(m){const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1700);}
+function go(s,id){route={s,id:id||null}; render(); document.getElementById('screen').scrollTo(0,0);}
+function synById(id){return S.syndicates.find(x=>x.id===id);}
+function headById(id){return S.heads.find(x=>x.id===id);}
+function membersOf(sid){return S.members.filter(m=>m.syndicateId===sid);}
+function meetupsOf(sid){return S.meetups.filter(e=>e.syndicateId===sid);}
+function annOf(sid){return S.announcements.filter(a=>a.syndicateId===sid).sort((a,b)=>b.ts<a.ts?-1:1);}
+function counts(e){return{going:e.attendees.filter(a=>a.status==='going').length,maybe:e.attendees.filter(a=>a.status==='maybe').length,notgoing:e.attendees.filter(a=>a.status==='notgoing').length};}
+function curHead(){return headById(S.head.id);}
+function curHeadSyn(){const h=curHead(); return h?synById(h.syndicateId):null;}
+function curMember(){return S.members.find(m=>m.id===S.member.id);}
+function curMemberSyn(){const m=curMember(); return m?synById(m.syndicateId):null;}
+function isUpcoming(e){return new Date(e.dateISO)>=new Date(Date.now()-86400000);}
+
+function setMode(m){S.mode=m; save();
+  document.getElementById('mAdmin').classList.toggle('on',m==='superadmin');
+  document.getElementById('mHead').classList.toggle('on',m==='head');
+  document.getElementById('mMember').classList.toggle('on',m==='member');
+  route={s:'home',id:null}; render();}
+function resetDemo(){const m=S.mode; S=seed(); S.mode=m; save(); route={s:'home',id:null}; render(); toast('Demo reset');}
+
+const ICN={
+ horseshoe:'<path d="M6 20c-2-1.7-3-4.1-3-7a9 9 0 0 1 18 0c0 2.9-1 5.3-3 7"/><path d="M6.5 20.2h2.5M15 20.2h2.5"/>',
+ settings:'<circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.2a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4 15H3.9a2 2 0 0 1 0-4H4a1.6 1.6 0 0 0 1.5-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.1V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 20 11h.1a2 2 0 0 1 0 4H20a1.6 1.6 0 0 0-.6 0z"/>',
+ home:'<path d="M3 9.6 12 3l9 6.6"/><path d="M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/><path d="M9.5 20v-6h5v6"/>',
+ calendar:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a3 3 0 0 1 5.5 1.3c0 1.9-2.8 2.2-2.8 3.8"/><path d="M12 17.4h.01"/>',
+ user:'<circle cx="12" cy="8" r="3.4"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
+ chart:'<path d="M6 20v-5M12 20V8M18 20v-9"/><path d="M3.5 20.3h17"/>',
+ users:'<circle cx="9" cy="8" r="3.1"/><path d="M3.5 19.2a5.6 5.6 0 0 1 11 0"/><path d="M16.2 5.3a3 3 0 0 1 0 5.4"/><path d="M17.6 13.6a5.6 5.6 0 0 1 2.9 4.9"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8.3 12.4l2.6 2.6 4.8-5.3"/>',
+ checkmark:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+ xmark:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+ more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+ link:'<path d="M9.8 14.2 14.2 9.8"/><path d="M8.2 12.5 6.6 14a3.3 3.3 0 0 0 4.6 4.6l1.6-1.5"/><path d="M15.8 11.5 17.4 10a3.3 3.3 0 0 0-4.6-4.6l-1.6 1.5"/>',
+ reset:'<path d="M3 4v6h6"/><path d="M3.5 10a9 9 0 1 1-2 5"/>',
+ pin:'<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7.2v5l3.4 2"/>',
+ note:'<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
+ bulb:'<path d="M9.2 18h5.6"/><path d="M10 21.3h4"/><path d="M12 2.6a6.4 6.4 0 0 0-3.9 11.5c.7.6 1 1.3 1.1 2.1h5.6c.1-.8.4-1.5 1.1-2.1A6.4 6.4 0 0 0 12 2.6z"/>',
+ chat:'<path d="M20.5 11.5a7.5 7.5 0 0 1-10.2 7L4 20.5l2-6.2A7.5 7.5 0 1 1 20.5 11.5z"/>',
+ plus:'<path d="M12 5.5v13M5.5 12h13"/>',
+ back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+ chevR:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+ edit:'<path d="M13 4H5.5A2.5 2.5 0 0 0 3 6.5v12A2.5 2.5 0 0 0 5.5 21h12a2.5 2.5 0 0 0 2.5-2.5V11"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+ share:'<path d="M4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>',
+ trash:'<path d="M4 7h16"/><path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"/><path d="M6 7l1 12.2A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.8L18 7"/>',
+ logout:'<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M15.5 16 20 12l-4.5-4"/><path d="M20 12H9.5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><path d="M12 7.8h.01"/>',
+ lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.3"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+ file:'<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/>',
+ signal:'<path d="M4 15.5v3.5M9 11.5v7.5M14 7.5v11.5M19 3.5v15.5"/>',
+ wifi:'<path d="M4.5 12a11 11 0 0 1 15 0"/><path d="M7.5 15a6.5 6.5 0 0 1 9 0"/><path d="M12 18.3h.01"/>',
+ battery:'<rect x="2" y="8.5" width="17" height="9" rx="2.3"/><path d="M21.5 11.5v3"/><rect x="3.8" y="10.3" width="11.5" height="5.4" rx="1" fill="currentColor" stroke="none"/>',
+};
+function IC(n,s){s=s||20;return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICN[n]||''}</svg>`;}
+function statusBar(){return `<span>9:41</span><span class="sig">${IC('signal',15)}${IC('wifi',16)}${IC('battery',22)}</span>`;}
+
+
+/* ============ RENDER ============ */
+function render(){
+  const scr=document.getElementById('screen'), nav=document.getElementById('navbar');
+  let html='';
+  if(S.mode==='superadmin'){ if(!S.superadmin.loggedIn){html=saLogin();nav.innerHTML='';} else {html=saScreen();nav.innerHTML=saNav();} }
+  else if(S.mode==='head'){ if(!S.head.loggedIn){html=headLogin();nav.innerHTML='';} else {html=headScreen();nav.innerHTML=headNav();} }
+  else { if(!S.member.loggedIn){html=memberLogin();nav.innerHTML='';} else {html=memberScreen();nav.innerHTML=memberNav();} }
+  scr.innerHTML=html;
+  const sb=document.getElementById('statusbar'); if(sb) sb.innerHTML=statusBar();
+}
+function head(title,sub){return `<div class="apphead"><div class="brand">${IC('horseshoe',20)}</div><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div></div>`;}
+function ahead(title,sub){return `<div class="apphead navy"><div class="brand">${IC('settings',20)}</div><div><h1>${title}</h1><div class="sub">${sub||'Super Admin'}</div></div></div>`;}
+function backBtn(s,id){return `<button class="back" onclick="go('${s}'${id?",'"+id+"'":''})">${IC('back',19)} Back</button>`;}
+function navItem(active,s,icn,lbl,badge){return `<button class="${route.s===s?'on':''}" onclick="go('${s}')">${IC(icn,22)}<span>${lbl}</span>${badge?`<span class="badge">${badge}</span>`:''}</button>`;}
+function statusPill(e){return e.active===false?`<span class="pill no">INACTIVE</span>`:'';}
+
+/* ---------- login screens ---------- */
+function otpStage(prefill,hint,verifyFn){
+  return `<div class="card flat"><h3>Login</h3><p class="track">${hint}</p>
+    <div id="st1"><label class="fld">Mobile number</label>
+      <input class="inp" id="lgMobile" inputmode="tel" value="${prefill}">
+      <button class="btn primary" onclick="sendOtp()">${IC('chat',16)} Send OTP</button></div>
+    <div id="st2" style="display:none"><div class="otpbox">${IC('chat',16)}<div>OTP sent by SMS to <b id="otpTo"></b> (demo: enter any 6 digits).</div></div>
+      <label class="fld">Enter OTP</label><input class="inp" id="lgOtp" inputmode="numeric" maxlength="6" placeholder="6-digit code">
+      <label class="fld">Your name <span id="nameOpt" style="font-weight:400;color:var(--muted)"></span></label>
+      <input class="inp" id="lgName" placeholder="first-time users enter name">
+      <button class="btn primary" onclick="${verifyFn}()">Verify & Continue</button></div></div>`;
+}
+function sendOtp(){const m=document.getElementById('lgMobile').value.trim(); if(!m){toast('Enter mobile number');return;}
+  S._m=m; document.getElementById('st1').style.display='none'; document.getElementById('st2').style.display='block'; document.getElementById('otpTo').textContent=m;
+  const k=[...S.members,...S.heads].find(x=>x.mobile===m); if(k){document.getElementById('lgName').value=k.name; document.getElementById('nameOpt').textContent='(welcome back)';}}
+
+function headLogin(){return head('Paddock Meet','Syndicate Head')+`<div class="body">
+  <div class="note">${IC('info',16)}<div>Your account was set up by the platform admin. Sign in to manage your syndicate.</div></div>
+  ${otpStage('9810000001','Sign in with the mobile number assigned to you.','verifyHead')}</div>`;}
+function verifyHead(){const code=document.getElementById('lgOtp').value.trim(); if(code.length<4){toast('Enter the 6-digit code');return;}
+  const h=S.heads.find(x=>x.mobile===S._m); if(!h){toast('This number is not a registered Syndicate Head');return;}
+  S.head={loggedIn:true,id:h.id}; save(); go('home'); toast('Signed in as '+h.name);}
+
+function memberLogin(){const syn=S.syndicates[0];
+  return head('Paddock Meet','Syndicate Member')+`<div class="body">
+  <div class="note">${IC('link',16)}<div>You've been invited to <b>${esc(syn.name)}</b>. Sign in with your mobile to join.</div></div>
+  ${otpStage('9811111111','Demo: 9811111111 = “Priya”. A new number joins as a new member.','verifyMember')}</div>`;}
+function verifyMember(){const code=document.getElementById('lgOtp').value.trim(), name=document.getElementById('lgName').value.trim();
+  if(code.length<4){toast('Enter the 6-digit code');return;}
+  let m=S.members.find(x=>x.mobile===S._m);
+  if(!m){ if(!name){toast('Enter your name');return;}
+    const syn=S.syndicates[0]; if(membersOf(syn.id).length>=syn.capacity){toast('Syndicate is at full capacity');return;}
+    m={id:'m_'+Math.random().toString(36).slice(2,7),name,mobile:S._m,syndicateId:syn.id,active:true}; S.members.push(m); toast('Joined '+syn.name); }
+  else toast('Signed in as '+m.name);
+  S.member={loggedIn:true,id:m.id}; save(); go('home');}
+
+function saLogin(){return ahead('Admin Panel','Paddock Meet')+`<div class="body">
+  <div class="card flat"><h3>Super Admin Login</h3><p class="track">Secure login for the platform owner.</p>
+    <label class="fld">Email</label><input class="inp" id="ad_email" value="admin@paddockmeet.com">
+    <label class="fld">Password</label><input class="inp" type="password" id="ad_pass" value="••••••••">
+    <button class="btn navy" onclick="saIn()">Login</button></div></div>`;}
+function saIn(){S.superadmin.loggedIn=true;save();go('home');toast('Admin signed in');}
+
+/* ---------- shared bits ---------- */
+function meetupCard(e,target){const c=counts(e);
+  return `<div class="card" onclick="go('${target}','${e.id}')">
+    <div style="display:flex;gap:7px;align-items:center;margin-bottom:6px">${statusPill(e)}${new Date(e.dateISO)<Date.now()?'<span class="pill priv">PAST</span>':''}</div>
+    <h3>${esc(e.title)}</h3><p class="track">${esc(e.track)} · ${esc(e.raceDay)}</p>
+    <div class="meta"><span>${IC('calendar',14)} ${fmtDate(e.dateISO)}, ${esc(e.time)}</span><span>${IC('pin',14)} ${esc(e.location.split(',')[0])}</span></div>
+    <div class="count-row"><div class="count"><span class="n">${c.going}</span><span class="l">Going</span></div>
+      <div class="count"><span class="n">${c.maybe}</span><span class="l">Maybe</span></div>
+      <div class="count"><span class="n">${c.notgoing}</span><span class="l">Not going</span></div></div></div>`;}
+
+function meetupInfo(e){
+  return `<div class="card flat"><h3 style="font-size:19px">${esc(e.title)}</h3><p class="track">${esc(e.track)} · ${esc(e.raceDay)}</p>
+    <div class="updated">Last updated ${fmtAgo(e.dateISO)}</div><div class="divider"></div>
+    <div class="kv">${IC('calendar',16)}<div><b>When:</b> ${fmtDate(e.dateISO)} at ${esc(e.time)} · arrive by ${esc(e.arrive)}</div></div>
+    <div class="kv">${IC('pin',16)}<div><b>Where:</b> ${esc(e.location)} · <a class="map" href="${esc(e.mapLink)}" target="_blank">Map</a></div></div>
+    <div class="kv">${IC('user',16)}<div><b>Organizer:</b> ${esc(e.organizerName)} · ${esc(e.organizerContact)}</div></div>
+    ${e.schedule?`<div class="kv">${IC('clock',16)}<div><b>Schedule:</b> ${esc(e.schedule)}</div></div>`:''}
+    ${e.notes?`<div class="kv">${IC('note',16)}<div><b>Notes:</b> ${esc(e.notes)}</div></div>`:''}</div>`;}
+
+function trackGuideView(e){ if(!e.tips.length) return '';
+  let h=`<div class="card flat"><div style="font-weight:800;display:flex;align-items:center;gap:7px">${IC('bulb',17)} Track Guide</div><div style="margin-top:10px">`;
+  e.tips.forEach(x=>{h+=`<div class="tip"><div class="tb">${esc(x.text)}</div></div>`;}); h+=`</div></div>`; return h;}
+
+function attRows(e,canRemove){let h='';['going','maybe','notgoing'].forEach(st=>{const l=e.attendees.filter(a=>a.status===st);if(!l.length)return;
+  h+=`<div style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:8px 0 2px">${RLBL[st]}</div>`;
+  l.forEach(a=>{h+=`<div class="listrow"><span class="avatar">${esc((a.name[0]||'?').toUpperCase())}</span><div class="lead">${esc(a.name)}</div>${canRemove?`<div class="act"><button class="mini red" onclick="rmAtt('${e.id}','${a.mobile}')">Remove</button></div>`:''}</div>`;});});
+  return h||'<div class="empty">No responses yet.</div>';}
+
+/* ============ MEMBER ============ */
+function memberNav(){return `<div class="nav">${navItem(1,'home','home','Home')}${navItem(1,'mymeet','calendar','My Meetups')}${navItem(1,'announce','chat','Announce')}${navItem(1,'account','user','Account')}</div>`;}
+function memberScreen(){switch(route.s){
+  case 'mymeet':return memberMyMeetups();
+  case 'event':return memberEvent(route.id);
+  case 'announce':return memberAnnounce();
+  case 'account':return memberAccount();
+  case 'cms':return cmsPage(route.id,'account');
+  default:return memberHome();}}
+function memberHome(){const syn=curMemberSyn(); const ups=meetupsOf(syn.id).filter(isUpcoming).sort((a,b)=>a.dateISO<b.dateISO?-1:1);
+  let h=head(syn.name,'Hello, '+esc(curMember().name))+`<div class="body">`;
+  const ann=annOf(syn.id)[0];
+  if(ann)h+=`<div class="card" onclick="go('announce')"><div style="display:flex;align-items:center;gap:7px;font-weight:800;margin-bottom:3px">${IC('chat',16)} Latest announcement</div><div style="font-size:13.5px;color:#55607a">${esc(ann.text)}</div></div>`;
+  h+=`<div class="sec">Upcoming meetups</div>`;
+  h+=ups.map(e=>meetupCard(e,'event')).join('')||`<div class="empty">No upcoming meetups.</div>`;
+  h+=`</div>`; return h;}
+function memberEvent(id){const e=S.meetups.find(x=>x.id===id); if(!e)return head('Meetup','')+'<div class="body"><div class="empty">Not found.</div></div>';
+  const c=counts(e); const mine=e.attendees.find(a=>a.mobile===curMember().mobile);
+  let h=head('Meetup Details','')+`<div class="body">${backBtn('home')}`;
+  h+=meetupInfo(e);
+  h+=`<div class="card flat"><div style="font-weight:800;margin-bottom:2px">Will you be there?</div>
+    ${mine?`<div style="font-size:13px;color:var(--muted);margin-top:4px">You responded: <b>${RLBL[mine.status]}</b>. Tap to change.</div>`:''}
+    <div class="rsvp-row">
+      <button class="${mine&&mine.status==='going'?'sel-go':''}" onclick="rsvp('${e.id}','going')">${IC('checkmark',17)}<span>Going</span></button>
+      <button class="${mine&&mine.status==='maybe'?'sel-maybe':''}" onclick="rsvp('${e.id}','maybe')">${IC('clock',17)}<span>Maybe</span></button>
+      <button class="${mine&&mine.status==='notgoing'?'sel-no':''}" onclick="rsvp('${e.id}','notgoing')">${IC('xmark',17)}<span>Not going</span></button></div></div>`;
+  const cc=counts(e);
+  h+=`<div class="card flat"><div style="font-weight:800;margin-bottom:6px">Who's coming · ${cc.going} going, ${cc.maybe} maybe</div>${attRows(e,false)}</div>`;
+  h+=trackGuideView(e);
+  h+=`</div>`; return h;}
+function rsvp(id,st){const e=S.meetups.find(x=>x.id===id); const me=curMember(); let a=e.attendees.find(x=>x.mobile===me.mobile);
+  if(a)a.status=st; else e.attendees.push({mobile:me.mobile,name:me.name,status:st}); save(); toast('RSVP: '+RLBL[st]); render();}
+function memberMyMeetups(){const me=curMember(); const mine=meetupsOf(me.syndicateId).filter(e=>e.attendees.some(a=>a.mobile===me.mobile)).sort((a,b)=>a.dateISO<b.dateISO?1:-1);
+  let h=head('My Meetups','')+`<div class="body"><div class="note">${IC('info',16)}<div>Meetups you have responded to, including past ones.</div></div>`;
+  h+=mine.map(e=>meetupCard(e,'event')).join('')||`<div class="empty">You haven't joined any meetups yet.</div>`;
+  h+=`</div>`; return h;}
+function memberAnnounce(){const syn=curMemberSyn();
+  let h=head('Announcements','')+`<div class="body">`;
+  const list=annOf(syn.id);
+  if(!list.length)h+=`<div class="empty">No announcements yet.</div>`;
+  list.forEach(a=>{h+=`<div class="card flat"><div style="font-size:14.5px">${esc(a.text)}</div><div class="updated">${fmtAgo(a.ts)}</div></div>`;});
+  h+=`</div>`; return h;}
+function memberAccount(){const me=curMember(), syn=curMemberSyn();
+  return head('My Account','')+`<div class="body">
+    <div class="card flat"><div class="listrow" style="border:0"><span class="avatar" style="width:46px;height:46px;font-size:18px">${esc((me.name[0]||'?').toUpperCase())}</span>
+      <div class="lead"><div style="font-weight:800;font-size:16px">${esc(me.name)}</div><div class="sub">${esc(me.mobile)} · ${esc(syn.name)}</div></div></div>
+      <button class="btn ghost sm" style="margin-top:4px" onclick="toast('Edit profile (demo)')">${IC('edit',15)} Edit profile</button></div>
+    ${cmsList('account')}
+    <button class="btn danger" onclick="logout()">${IC('logout',16)} Log out</button></div>`;}
+
+/* ============ SYNDICATE HEAD ============ */
+function headNav(){const syn=curHeadSyn();
+  return `<div class="nav">${navItem(1,'home','home','Home')}${navItem(1,'members','users','Members')}${navItem(1,'meetups','calendar','Meetups')}${navItem(1,'announce','chat','Announce')}${navItem(1,'account','user','Account')}</div>`;}
+function headScreen(){switch(route.s){
+  case 'members':return headMembers();
+  case 'meetups':return headMeetups();
+  case 'create':return headCreate();
+  case 'manage':return headManage(route.id);
+  case 'announce':return headAnnounce();
+  case 'account':return headAccount();
+  case 'cms':return cmsPage(route.id,'account');
+  default:return headHome();}}
+function headHome(){const syn=curHeadSyn(); const ups=meetupsOf(syn.id).filter(isUpcoming).sort((a,b)=>a.dateISO<b.dateISO?-1:1);
+  let h=head(syn.name,'Syndicate Head · '+esc(curHead().name))+`<div class="body">
+    <div class="stat"><div class="box"><span class="n">${membersOf(syn.id).length}/${syn.capacity}</span><span class="l">Members</span></div>
+      <div class="box"><span class="n">${meetupsOf(syn.id).length}</span><span class="l">Meetups</span></div></div>
+    <button class="btn primary" onclick="startCreate()">${IC('plus',17)} Create Meetup</button>
+    <div class="sec">Upcoming meetups</div>`;
+  h+=ups.map(e=>meetupCard(e,'manage')).join('')||`<div class="empty">No upcoming meetups.</div>`;
+  h+=`</div>`; return h;}
+function headMembers(){const syn=curHeadSyn(); const list=membersOf(syn.id);
+  let h=head('Members','')+`<div class="body">
+    <div class="card flat"><div style="font-weight:800">${syn.name}</div><div class="track">${list.length} of ${syn.capacity} members used</div>
+      <div class="divider"></div><label class="fld">Invite a member</label>
+      <div class="row2"><div><input class="inp" id="iv_name" placeholder="Name"></div><div><input class="inp" id="iv_mobile" inputmode="tel" placeholder="Mobile"></div></div>
+      <button class="btn ghost sm" style="margin-top:10px" onclick="inviteMember()">${IC('link',15)} Add & share invite link</button></div>
+    <div class="sec">${list.length} members</div><div class="card flat">`;
+  list.forEach(m=>{h+=`<div class="listrow"><span class="avatar">${esc((m.name[0]||'?').toUpperCase())}</span><div class="lead">${esc(m.name)}<div class="sub">${esc(m.mobile)}</div></div><div class="act"><button class="mini red" onclick="rmMember('${m.id}')">Remove</button></div></div>`;});
+  h+=`</div></div>`; return h;}
+function inviteMember(){const syn=curHeadSyn(); const n=document.getElementById('iv_name').value.trim(),m=document.getElementById('iv_mobile').value.trim();
+  if(!n||!m){toast('Enter name and mobile');return;}
+  if(membersOf(syn.id).length>=syn.capacity){toast('Membership limit reached ('+syn.capacity+')');return;}
+  if(S.members.find(x=>x.mobile===m)){toast('Already a member');return;}
+  S.members.push({id:'m_'+Math.random().toString(36).slice(2,7),name:n,mobile:m,syndicateId:syn.id,active:true}); save(); go('members'); toast('Member added · invite link shared');}
+function rmMember(id){S.members=S.members.filter(m=>m.id!==id); S.meetups.forEach(e=>{const mm=S.members.find(x=>x.id===id);}); save(); toast('Member removed'); render();}
+function headMeetups(){const syn=curHeadSyn(); const list=meetupsOf(syn.id).sort((a,b)=>a.dateISO<b.dateISO?-1:1);
+  let h=head('Meetups','')+`<div class="body"><button class="btn primary" onclick="startCreate()">${IC('plus',17)} Create Meetup</button><div class="sec">All meetups (${list.length})</div>`;
+  h+=list.map(e=>meetupCard(e,'manage')).join('')||`<div class="empty">No meetups yet.</div>`;
+  h+=`</div>`; return h;}
+function headManage(id){const e=S.meetups.find(x=>x.id===id); if(!e)return head('Manage','')+'<div class="body"><div class="empty">Not found.</div></div>';
+  const c=counts(e);
+  let h=head('Manage Meetup','')+`<div class="body">${backBtn('meetups')}`;
+  h+=`<div class="card flat"><h3>${esc(e.title)}</h3><p class="track">${esc(e.track)} · ${esc(e.raceDay)}</p>
+    <div class="count-row"><div class="count"><span class="n">${c.going}</span><span class="l">Going</span></div>
+      <div class="count"><span class="n">${c.maybe}</span><span class="l">Maybe</span></div>
+      <div class="count"><span class="n">${c.notgoing}</span><span class="l">Not going</span></div></div>
+    <div class="row2" style="margin-top:12px"><button class="btn ghost sm" onclick="editMeetup('${e.id}')">${IC('edit',16)} Edit</button>
+      <button class="btn ghost sm" onclick="toast('Meetup link copied (demo)')">${IC('share',16)} Share link</button></div></div>`;
+  h+=`<div class="sec">Attendees</div><div class="card flat"><div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Anyone with the link can join. Remove anyone you don't want.</div>${attRows(e,true)}</div>`;
+  h+=trackGuideView(e);
+  h+=`</div>`; return h;}
+function rmAtt(id,m){const e=S.meetups.find(x=>x.id===id); e.attendees=e.attendees.filter(a=>a.mobile!==m); save(); toast('Attendee removed'); render();}
+function headAnnounce(){const syn=curHeadSyn();
+  let h=head('Announcements','')+`<div class="body">
+    <div class="card flat"><label class="fld">Post an announcement</label><textarea class="inp" id="an_text" placeholder="Share instructions or news with your members…"></textarea>
+      <button class="btn primary" onclick="postAnn()">${IC('chat',16)} Post to members</button></div>
+    <div class="sec">Posted</div>`;
+  const list=annOf(syn.id);
+  if(!list.length)h+=`<div class="empty">No announcements yet.</div>`;
+  list.forEach(a=>{h+=`<div class="card flat"><div style="font-size:14.5px">${esc(a.text)}</div><div class="updated">${fmtAgo(a.ts)}</div></div>`;});
+  h+=`</div>`; return h;}
+function postAnn(){const syn=curHeadSyn(); const x=document.getElementById('an_text').value.trim(); if(!x){toast('Write an announcement');return;}
+  S.announcements.push({id:'an_'+Math.random().toString(36).slice(2,7),syndicateId:syn.id,text:x,ts:now()}); save(); toast('Announcement posted'); render();}
+function headAccount(){const h0=curHead(), syn=curHeadSyn();
+  return head('My Account','')+`<div class="body">
+    <div class="card flat"><div class="listrow" style="border:0"><span class="avatar" style="width:46px;height:46px;font-size:18px">${esc((h0.name[0]||'?').toUpperCase())}</span>
+      <div class="lead"><div style="font-weight:800;font-size:16px">${esc(h0.name)}</div><div class="sub">${esc(h0.mobile)} · ${esc(syn.name)}</div></div></div>
+      <button class="btn ghost sm" style="margin-top:4px" onclick="toast('Edit profile (demo)')">${IC('edit',15)} Edit profile</button></div>
+    ${cmsList('account')}
+    <button class="btn danger" onclick="logout()">${IC('logout',16)} Log out</button></div>`;}
+
+/* ---------- create / edit meetup (head) ---------- */
+function startCreate(){formTips=[];formDraft={};go('create');}
+function editMeetup(id){const e=S.meetups.find(x=>x.id===id); formTips=e.tips.map(t=>({...t})); formDraft={_id:id,title:e.title,track:e.track,raceDay:e.raceDay,date:e.dateISO.slice(0,10),time:e.time,arrive:e.arrive,location:e.location,mapLink:e.mapLink,organizerContact:e.organizerContact,schedule:e.schedule,notes:e.notes}; go('create');}
+function captureForm(){['title','track','raceDay','date','time','arrive','location','mapLink','organizerContact','schedule','notes'].forEach(k=>{const el=document.getElementById('f_'+k);if(el)formDraft[k]=el.value;});}
+function headCreate(){const edit=!!formDraft._id; const v=k=>esc(formDraft[k]||'');
+  let h=head(edit?'Edit Meetup':'Create Meetup','')+`<div class="body">${backBtn(edit?'manage':'meetups',formDraft._id)}`;
+  h+=`<div class="card flat">
+    <label class="fld">Meetup name</label><input class="inp" id="f_title" value="${v('title')}" placeholder="e.g. Ascot Syndicate Day">
+    <div class="row2"><div><label class="fld">Racecourse / farm</label><input class="inp" id="f_track" value="${v('track')}"></div>
+      <div><label class="fld">Race day</label><input class="inp" id="f_raceDay" value="${v('raceDay')}"></div></div>
+    <div class="row2"><div><label class="fld">Date</label><input class="inp" type="date" id="f_date" value="${v('date')}"></div>
+      <div><label class="fld">Time</label><input class="inp" id="f_time" value="${esc(formDraft.time||'13:00')}"></div></div>
+    <label class="fld">Arrive by</label><input class="inp" id="f_arrive" value="${v('arrive')}">
+    <label class="fld">Meeting location</label><input class="inp" id="f_location" value="${v('location')}">
+    <label class="fld">Map link</label><input class="inp" id="f_mapLink" value="${v('mapLink')}" placeholder="https://maps.google.com/…">
+    <label class="fld">Organizer contact</label><input class="inp" id="f_organizerContact" value="${v('organizerContact')}">
+    <label class="fld">Meetup schedule</label><input class="inp" id="f_schedule" value="${v('schedule')}">
+    <label class="fld">Organizer notes, dress code & instructions</label><textarea class="inp" id="f_notes">${v('notes')}</textarea>
+    <div class="divider"></div>
+    <label class="fld">Track guide (optional)</label>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Parking, food &amp; drink, accessibility, visitor info.</div>
+    <div id="ftips">${formTips.map(tp=>tipChip(tp.id,tp.text)).join('')}</div>
+    <textarea class="inp" id="f_tip" placeholder="e.g. Car park 2 fills fast — the train is easier"></textarea>
+    <button class="btn ghost sm" style="margin-top:8px" onclick="addFormTip()">${IC('plus',15)} Add guide tip</button>
+    <button class="btn primary" onclick="saveMeetup()">${edit?'Save changes':'Create & share meetup'}</button></div></div>`;
+  return h;}
+function tipChip(id,text){return `<div class="tip"><div class="th"><span class="pill org">GUIDE</span><button class="del" onclick="rmFormTip('${id}')">remove</button></div><div class="tb">${esc(text)}</div></div>`;}
+function addFormTip(){const el=document.getElementById('f_tip'),x=el.value.trim();if(!x){toast('Write a tip first');return;}formTips.push({id:'t_'+Math.random().toString(36).slice(2,7),text:x});el.value='';document.getElementById('ftips').innerHTML=formTips.map(tp=>tipChip(tp.id,tp.text)).join('');toast('Tip added');}
+function rmFormTip(id){formTips=formTips.filter(t=>t.id!==id);document.getElementById('ftips').innerHTML=formTips.map(tp=>tipChip(tp.id,tp.text)).join('');}
+function saveMeetup(){captureForm(); const syn=curHeadSyn(), h0=curHead();
+  const g=k=>(formDraft[k]||'').trim(); const date=g('date')||new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  const data={title:g('title')||'Untitled meetup',track:g('track'),raceDay:g('raceDay'),dateISO:new Date(date).toISOString(),time:g('time'),arrive:g('arrive'),location:g('location'),mapLink:g('mapLink')||'#',organizerName:h0.name,organizerContact:g('organizerContact'),schedule:g('schedule'),notes:g('notes'),tips:formTips.map(t=>({id:t.id,text:t.text}))};
+  if(formDraft._id){const e=S.meetups.find(x=>x.id===formDraft._id); Object.assign(e,data); save(); toast('Changes saved'); go('manage',e.id);}
+  else{const e={id:'ev_'+Math.random().toString(36).slice(2,7),syndicateId:syn.id,ownerHeadId:h0.id,active:true,attendees:[],...data}; S.meetups.push(e); save(); toast('Meetup created & link shared'); go('manage',e.id);}}
+
+/* ---------- shared account/CMS ---------- */
+function cmsList(back){return `<div class="sec">Information</div><div class="card flat">
+    <div class="listrow" onclick="go('cms','about')"><span class="ricon">${IC('file',17)}</span><span class="lead">About Us</span><span class="chev">${IC('chevR',18)}</span></div>
+    <div class="listrow" onclick="go('cms','privacy')"><span class="ricon">${IC('lock',17)}</span><span class="lead">Privacy Policy</span><span class="chev">${IC('chevR',18)}</span></div>
+    <div class="listrow" onclick="go('cms','terms')"><span class="ricon">${IC('file',17)}</span><span class="lead">Terms &amp; Conditions</span><span class="chev">${IC('chevR',18)}</span></div></div>`;}
+function cmsPage(which,back){const t={about:'About Us',privacy:'Privacy Policy',terms:'Terms & Conditions'}[which]||'Page';
+  return head(t,'')+`<div class="body">${backBtn('account')}<div class="card flat"><p style="color:var(--muted);font-size:14px">This content will be provided by the client. (Placeholder text for the demo.)</p></div></div>`;}
+function logout(){ if(S.mode==='member')S.member={loggedIn:false,id:null}; else if(S.mode==='head')S.head={loggedIn:false,id:null}; else S.superadmin={loggedIn:false}; save(); route={s:'home',id:null}; render(); toast('Logged out');}
+
+/* ============ SUPER ADMIN ============ */
+function saNav(){return `<div class="nav navy">${navItem(1,'home','chart','Dashboard')}${navItem(1,'syns','users','Syndicates')}${navItem(1,'users','user','Users')}${navItem(1,'meets','calendar','Meetups')}${navItem(1,'more','more','More')}</div>`;}
+function saScreen(){switch(route.s){
+  case 'syns':return saSyndicates();
+  case 'synnew':return saSynNew();
+  case 'heads':return saHeads();
+  case 'headnew':return saHeadNew();
+  case 'users':return saUsers();
+  case 'meets':return saMeetups();
+  case 'subs':return saSubs();
+  case 'more':return saMore();
+  default:return saDash();}}
+function saDash(){
+  let h=ahead('Dashboard')+`<div class="body">
+    <div class="stat"><div class="box"><span class="n">${S.syndicates.length}</span><span class="l">Syndicates</span></div>
+      <div class="box"><span class="n">${S.heads.length}</span><span class="l">Heads</span></div></div>
+    <div class="stat"><div class="box"><span class="n">${S.members.length}</span><span class="l">Members</span></div>
+      <div class="box"><span class="n">${S.meetups.length}</span><span class="l">Meetups</span></div></div>
+    <button class="btn navy" onclick="go('synnew')">${IC('plus',17)} Create syndicate</button>
+    <div class="sec">Syndicates</div>`;
+  S.syndicates.forEach(s=>{h+=`<div class="card" onclick="go('syns')"><h3>${esc(s.name)}</h3><p class="track">Head: ${esc(s.headName)} · ${membersOf(s.id).length}/${s.capacity} members</p></div>`;});
+  h+=`</div>`; return h;}
+function saSyndicates(){
+  let h=ahead('Syndicate Management')+`<div class="body"><button class="btn navy" onclick="go('synnew')">${IC('plus',17)} Create syndicate</button><div class="sec">${S.syndicates.length} syndicates</div>`;
+  S.syndicates.forEach(s=>{const used=membersOf(s.id).length;
+    h+=`<div class="card flat"><div style="margin-bottom:5px">${s.active===false?'<span class="pill no">INACTIVE</span>':'<span class="pill pub">ACTIVE</span>'}</div>
+      <h3>${esc(s.name)}</h3><p class="track">Head: ${esc(s.headName)} · ${s.plan}</p>
+      <div class="meta"><span>${IC('users',14)} ${used}/${s.capacity} members</span><span>${IC('clock',14)} ${s.fee}</span></div>
+      <div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="toast('Edit capacity / package (demo)')">${IC('edit',16)} Manage</button>
+        <button class="btn danger sm" onclick="toggleSyn('${s.id}')">${s.active===false?'Reactivate':'Deactivate'}</button></div></div>`;});
+  h+=`</div>`; return h;}
+function toggleSyn(id){const s=synById(id); s.active=s.active===false; save(); toast(s.active?'Syndicate reactivated':'Syndicate deactivated'); render();}
+function saSynNew(){
+  return ahead('Create Syndicate')+`<div class="body">${backBtn('syns')}<div class="card flat">
+    <label class="fld">Syndicate name</label><input class="inp" id="sn_name" placeholder="e.g. Ascot Turf Syndicate">
+    <label class="fld">Membership limit (capacity)</label><input class="inp" id="sn_cap" inputmode="numeric" value="50">
+    <label class="fld">Package / plan</label><input class="inp" id="sn_plan" value="Standard (50)">
+    <label class="fld">Monthly fee</label><input class="inp" id="sn_fee" value="£49 / mo">
+    <button class="btn navy" onclick="createSyn()">Create syndicate</button>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center">Next, create a Syndicate Head and assign this syndicate.</div></div></div>`;}
+function createSyn(){const n=document.getElementById('sn_name').value.trim(); if(!n){toast('Enter syndicate name');return;}
+  const cap=parseInt(document.getElementById('sn_cap').value)||50;
+  S.syndicates.push({id:'syn_'+Math.random().toString(36).slice(2,6),name:n,capacity:cap,headId:null,headName:'— not assigned —',plan:document.getElementById('sn_plan').value.trim(),fee:document.getElementById('sn_fee').value.trim(),subStatus:'Active',active:true});
+  save(); toast('Syndicate created'); go('syns');}
+function saHeads(){
+  let h=ahead('Syndicate Heads')+`<div class="body">${backBtn('more')}<button class="btn navy" style="margin-top:4px" onclick="go('headnew')">${IC('plus',17)} Create Syndicate Head</button><div class="sec">${S.heads.length} heads</div>`;
+  S.heads.forEach(hd=>{const s=synById(hd.syndicateId);
+    h+=`<div class="card flat"><h3>${esc(hd.name)}</h3><p class="track">${esc(hd.mobile)} · ${s?esc(s.name):'— unassigned —'}</p>
+      <div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="toast('Access link shared with Head (demo)')">${IC('link',16)} Share link</button>
+        <button class="btn danger sm" onclick="rmHead('${hd.id}')">Remove</button></div></div>`;});
+  h+=`</div>`; return h;}
+function rmHead(id){S.heads=S.heads.filter(h=>h.id!==id); save(); toast('Head removed'); render();}
+function saHeadNew(){
+  let opts=S.syndicates.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  return ahead('Create Syndicate Head')+`<div class="body">${backBtn('heads')}<div class="card flat">
+    <label class="fld">Name</label><input class="inp" id="hn_name" placeholder="e.g. James Whitlock">
+    <label class="fld">Mobile</label><input class="inp" id="hn_mobile" inputmode="tel" placeholder="Mobile number">
+    <label class="fld">Email</label><input class="inp" id="hn_email" placeholder="Email">
+    <label class="fld">Assign to syndicate</label><select class="inp" id="hn_syn">${opts}</select>
+    <button class="btn navy" onclick="createHead()">Create & share access link</button></div></div>`;}
+function createHead(){const n=document.getElementById('hn_name').value.trim(),m=document.getElementById('hn_mobile').value.trim(),sid=document.getElementById('hn_syn').value;
+  if(!n||!m){toast('Enter name and mobile');return;}
+  const id='h_'+Math.random().toString(36).slice(2,6);
+  S.heads.push({id,name:n,mobile:m,email:document.getElementById('hn_email').value.trim(),syndicateId:sid,active:true});
+  const s=synById(sid); if(s){s.headId=id; s.headName=n;}
+  save(); toast('Head created · access link shared'); go('heads');}
+function saUsers(){
+  let h=ahead('User Management')+`<div class="body"><div class="note">${IC('info',16)}<div>All platform users — Syndicate Heads and members.</div></div>`;
+  const rows=[...S.heads.map(x=>({...x,role:'Head'})),...S.members.map(x=>({...x,role:'Member'}))];
+  h+=`<div class="sec">${rows.length} users</div><div class="card flat">`;
+  rows.forEach(u=>{const s=synById(u.syndicateId);
+    h+=`<div class="listrow"><span class="avatar">${esc((u.name[0]||'?').toUpperCase())}</span><div class="lead">${esc(u.name)} ${u.active===false?'<span class="pill no" style="margin-left:4px">OFF</span>':''}<div class="sub">${u.role} · ${s?esc(s.name):'—'}</div></div>
+      <div class="act"><button class="mini" onclick="toggleUser('${u.role}','${u.id}')">${u.active===false?'Enable':'Disable'}</button><button class="mini red" onclick="rmUser('${u.role}','${u.id}')">Remove</button></div></div>`;});
+  h+=`</div></div>`; return h;}
+function toggleUser(role,id){const arr=role==='Head'?S.heads:S.members; const u=arr.find(x=>x.id===id); u.active=u.active===false; save(); toast(u.active?'User enabled':'User disabled'); render();}
+function rmUser(role,id){ if(role==='Head')S.heads=S.heads.filter(x=>x.id!==id); else S.members=S.members.filter(x=>x.id!==id); save(); toast('User removed'); render();}
+function saMeetups(){
+  let h=ahead('Meetup Management')+`<div class="body"><div class="sec">${S.meetups.length} meetups (all syndicates)</div>`;
+  S.meetups.forEach(e=>{const s=synById(e.syndicateId); const c=counts(e);
+    h+=`<div class="card flat"><div style="margin-bottom:5px">${e.active===false?'<span class="pill no">INACTIVE</span>':'<span class="pill pub">ACTIVE</span>'}</div>
+      <h3>${esc(e.title)}</h3><p class="track">${s?esc(s.name):'—'} · ${fmtDate(e.dateISO)} · ${c.going} going</p>
+      <div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="toast('Viewing details (demo)')">${IC('file',16)} Details</button>
+        <button class="btn danger sm" onclick="toggleMeet('${e.id}')">${e.active===false?'Reactivate':'Deactivate'}</button></div>
+      <button class="btn danger sm" style="margin-top:8px" onclick="rmMeet('${e.id}')">${IC('trash',16)} Remove</button></div>`;});
+  h+=`</div>`; return h;}
+function toggleMeet(id){const e=S.meetups.find(x=>x.id===id); e.active=e.active===false; save(); toast(e.active?'Meetup reactivated':'Meetup deactivated'); render();}
+function rmMeet(id){S.meetups=S.meetups.filter(e=>e.id!==id); save(); toast('Meetup removed'); render();}
+function saSubs(){
+  let h=ahead('Subscriptions & Fees')+`<div class="body">${backBtn('more')}<div class="sec">${S.syndicates.length} subscriptions</div><div class="card flat">`;
+  S.syndicates.forEach(s=>{h+=`<div class="listrow"><span class="ricon">${IC('users',17)}</span><div class="lead">${esc(s.name)}<div class="sub">${s.plan} · ${s.fee}</div></div><span class="pill ${s.subStatus==='Active'?'go':'no'}">${s.subStatus}</span></div>`;});
+  h+=`</div></div>`; return h;}
+function saMore(){
+  return ahead('More')+`<div class="body"><div class="card flat">
+    <div class="listrow" onclick="go('heads')"><span class="ricon">${IC('user',17)}</span><span class="lead">Syndicate Heads</span><span class="chev">${IC('chevR',18)}</span></div>
+    <div class="listrow" onclick="go('subs')"><span class="ricon">${IC('file',17)}</span><span class="lead">Subscriptions & Fees</span><span class="chev">${IC('chevR',18)}</span></div>
+    <div class="listrow" onclick="logout()"><span class="ricon">${IC('logout',17)}</span><span class="lead">Log out</span><span class="chev">${IC('chevR',18)}</span></div></div></div>`;}
+
+/* init */
+document.getElementById('mAdmin').classList.toggle('on',S.mode==='superadmin');
+document.getElementById('mHead').classList.toggle('on',S.mode==='head');
+document.getElementById('mMember').classList.toggle('on',S.mode==='member');
+render();
+
+</script>
+</body>
+</html>
